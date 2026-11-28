@@ -64,6 +64,14 @@ class LiquidGlassBackground extends StatelessWidget {
     return ListenableBuilder(
       listenable: AppSettingsService.instance,
       builder: (context, _) {
+        final liquidEnabled = AppSettingsService.instance.liquidGlassEnabled;
+        if (!liquidEnabled) {
+          return ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: child,
+          );
+        }
+
         final showOrbs = AppSettingsService.instance.ambientOrbsEnabled;
         final orbPrimary = isDark
             ? (isDefault ? const Color(0xFF1E7E5C).withValues(alpha: 0.30) : scheme.primary.withValues(alpha: 0.30))
@@ -169,12 +177,68 @@ class LiquidGlassCard extends StatelessWidget {
     return ListenableBuilder(
       listenable: AppSettingsService.instance,
       builder: (context, _) {
-        final effectiveBlur =
-            blur ?? AppSettingsService.instance.glassBlurSigma;
+        final settings = AppSettingsService.instance;
         final theme = Theme.of(context);
         final isDark = theme.brightness == Brightness.dark;
         final scheme = theme.colorScheme;
         final radius = BorderRadius.circular(borderRadius);
+
+        if (!settings.liquidGlassEnabled) {
+          final cardColor = tint ??
+              (isDark
+                  ? (prominent
+                      ? scheme.surfaceContainer
+                      : scheme.surfaceContainerLow)
+                  : (prominent
+                      ? Colors.white
+                      : scheme.surface));
+          final cardBorderColor = isDark
+              ? Colors.white.withValues(alpha: prominent ? 0.16 : 0.08)
+              : scheme.outlineVariant
+                  .withValues(alpha: prominent ? 0.75 : 0.45);
+
+          Widget content = Container(
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: radius,
+              border: Border.all(color: cardBorderColor, width: 1.0),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(
+                      alpha: isDark
+                          ? (prominent ? 0.35 : 0.20)
+                          : (prominent ? 0.08 : 0.04)),
+                  blurRadius: prominent ? 14 : 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: onTap != null
+                  ? InkWell(
+                      borderRadius: radius,
+                      onTap: onTap,
+                      child: Padding(
+                        padding: padding ?? EdgeInsets.zero,
+                        child: child,
+                      ),
+                    )
+                  : Padding(
+                      padding: padding ?? EdgeInsets.zero,
+                      child: child,
+                    ),
+            ),
+          );
+
+          if (margin != null) {
+            content = Padding(padding: margin!, child: content);
+          }
+          return content;
+        }
+
+        final effectiveBlur =
+            blur ?? settings.glassBlurSigma;
         final baseTint =
             tint ?? (isDark ? const Color(0xFF1D3128) : Colors.white);
 
@@ -296,7 +360,45 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
     return ListenableBuilder(
       listenable: AppSettingsService.instance,
       builder: (context, _) {
-        final blur = AppSettingsService.instance.glassBlurSigma;
+        final settings = AppSettingsService.instance;
+        final scheme = Theme.of(context).colorScheme;
+
+        if (!settings.liquidGlassEnabled) {
+          return Container(
+            decoration: BoxDecoration(
+              color: isDark ? scheme.surfaceContainer : scheme.surface,
+              border: Border(
+                bottom: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.35),
+                  width: 1,
+                ),
+              ),
+            ),
+            child: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              centerTitle: centerTitle,
+              leading: effectiveLeading,
+              title: PlatformWindowDragArea(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: title,
+                ),
+              ),
+              actions: effectiveActions,
+              flexibleSpace: PlatformWindowDragArea(
+                child: Container(
+                  color: Colors.transparent,
+                  child: flexibleSpace,
+                ),
+              ),
+            ),
+          );
+        }
+
+        final blur = settings.glassBlurSigma;
         return ClipRect(
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
@@ -372,69 +474,126 @@ class LiquidGlassBottomNav extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(32),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-            child: Container(
-              height: 68,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(32),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? [
-                          const Color(0xFF1B2E25).withValues(alpha: 0.82),
-                          const Color(0xFF12211A).withValues(alpha: 0.68),
-                        ]
-                      : [
-                          Colors.white.withValues(alpha: 0.86),
-                          Colors.white.withValues(alpha: 0.68),
-                        ],
-                ),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.18)
-                      : Colors.white.withValues(alpha: 0.90),
-                  width: 1.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: isDark
-                        ? Colors.black.withValues(alpha: 0.40)
-                        : const Color(0xFF175B45).withValues(alpha: 0.12),
-                    blurRadius: 28,
-                    offset: const Offset(0, 10),
+    return ListenableBuilder(
+      listenable: AppSettingsService.instance,
+      builder: (context, _) {
+        final settings = AppSettingsService.instance;
+        final liquidEnabled = settings.liquidGlassEnabled;
+
+        if (!liquidEnabled) {
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+              child: Container(
+                height: 68,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isDark ? scheme.surfaceContainerHigh : Colors.white,
+                  borderRadius: BorderRadius.circular(32),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.5),
+                    width: 1.0,
                   ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  for (var i = 0; i < destinations.length; i++)
-                    Expanded(
-                      child: _NavPillItem(
-                        icon: destinations[i].icon,
-                        selectedIcon: destinations[i].selectedIcon,
-                        label: destinations[i].label,
-                        badge: destinations[i].badge,
-                        selected: selectedIndex == i,
-                        scheme: scheme,
-                        isDark: isDark,
-                        onTap: () => onDestinationSelected(i),
-                      ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black
+                          .withValues(alpha: isDark ? 0.40 : 0.08),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
-                ],
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < destinations.length; i++)
+                      Expanded(
+                        child: _NavPillItem(
+                          icon: destinations[i].icon,
+                          selectedIcon: destinations[i].selectedIcon,
+                          label: destinations[i].label,
+                          badge: destinations[i].badge,
+                          selected: selectedIndex == i,
+                          scheme: scheme,
+                          isDark: isDark,
+                          liquidEnabled: false,
+                          onTap: () => onDestinationSelected(i),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(32),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                child: Container(
+                  height: 68,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(32),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: isDark
+                          ? [
+                              const Color(0xFF1B2E25).withValues(alpha: 0.82),
+                              const Color(0xFF12211A).withValues(alpha: 0.68),
+                            ]
+                          : [
+                              Colors.white.withValues(alpha: 0.86),
+                              Colors.white.withValues(alpha: 0.68),
+                            ],
+                    ),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.18)
+                          : Colors.white.withValues(alpha: 0.90),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.40)
+                            : const Color(0xFF175B45).withValues(alpha: 0.12),
+                        blurRadius: 28,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < destinations.length; i++)
+                        Expanded(
+                          child: _NavPillItem(
+                            icon: destinations[i].icon,
+                            selectedIcon: destinations[i].selectedIcon,
+                            label: destinations[i].label,
+                            badge: destinations[i].badge,
+                            selected: selectedIndex == i,
+                            scheme: scheme,
+                            isDark: isDark,
+                            liquidEnabled: true,
+                            onTap: () => onDestinationSelected(i),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -447,6 +606,7 @@ class _NavPillItem extends StatelessWidget {
   final bool selected;
   final ColorScheme scheme;
   final bool isDark;
+  final bool liquidEnabled;
   final VoidCallback onTap;
 
   const _NavPillItem({
@@ -457,13 +617,14 @@ class _NavPillItem extends StatelessWidget {
     required this.selected,
     required this.scheme,
     required this.isDark,
+    this.liquidEnabled = true,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final fg = selected
-        ? scheme.primary
+        ? (liquidEnabled ? scheme.primary : scheme.onPrimaryContainer)
         : scheme.onSurfaceVariant;
 
     return GestureDetector(
@@ -475,7 +636,10 @@ class _NavPillItem extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          gradient: selected
+          color: selected
+              ? (liquidEnabled ? null : scheme.primaryContainer)
+              : null,
+          gradient: selected && liquidEnabled
               ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -492,7 +656,9 @@ class _NavPillItem extends StatelessWidget {
               : null,
           border: selected
               ? Border.all(
-                  color: scheme.primary.withValues(alpha: isDark ? 0.38 : 0.25),
+                  color: liquidEnabled
+                      ? scheme.primary.withValues(alpha: isDark ? 0.38 : 0.25)
+                      : scheme.primary.withValues(alpha: 0.50),
                 )
               : null,
         ),

@@ -19,6 +19,7 @@ class AppSettingsService extends ChangeNotifier {
   static const _glassBlurLevelKey = 'settings_glass_blur_level_v1';
   static const _ambientOrbsKey = 'settings_ambient_orbs_v1';
   static const _compactCardsKey = 'settings_compact_cards_v1';
+  static const _liquidGlassEnabledKey = 'settings_liquid_glass_enabled_v1';
 
   String defaultCategory = AppConstants.defaultCategory;
   String defaultUnit = AppConstants.defaultUnit;
@@ -32,6 +33,7 @@ class AppSettingsService extends ChangeNotifier {
   double glassBlurSigma = 18.0; // 10.0 (Suave), 18.0 (Padrão), 28.0 (Intenso)
   bool ambientOrbsEnabled = true;
   bool compactCards = false;
+  bool liquidGlassEnabled = true;
 
   bool _loaded = false;
   bool get loaded => _loaded;
@@ -66,6 +68,7 @@ class AppSettingsService extends ChangeNotifier {
         (prefs.getDouble(_glassBlurLevelKey) ?? 18.0).clamp(6.0, 32.0);
     ambientOrbsEnabled = prefs.getBool(_ambientOrbsKey) ?? true;
     compactCards = prefs.getBool(_compactCardsKey) ?? false;
+    liquidGlassEnabled = prefs.getBool(_liquidGlassEnabledKey) ?? true;
     _loaded = true;
     notifyListeners();
   }
@@ -158,6 +161,13 @@ class AppSettingsService extends ChangeNotifier {
     await prefs.setBool(_compactCardsKey, value);
   }
 
+  Future<void> setLiquidGlassEnabled(bool value) async {
+    liquidGlassEnabled = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_liquidGlassEnabledKey, value);
+  }
+
   Future<void> resetToDefaults() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_defaultCategoryKey);
@@ -172,6 +182,7 @@ class AppSettingsService extends ChangeNotifier {
     await prefs.remove(_glassBlurLevelKey);
     await prefs.remove(_ambientOrbsKey);
     await prefs.remove(_compactCardsKey);
+    await prefs.remove(_liquidGlassEnabledKey);
     defaultCategory = AppConstants.defaultCategory;
     defaultUnit = AppConstants.defaultUnit;
     defaultSort = 'name';
@@ -184,6 +195,7 @@ class AppSettingsService extends ChangeNotifier {
     glassBlurSigma = 18.0;
     ambientOrbsEnabled = true;
     compactCards = false;
+    liquidGlassEnabled = true;
     notifyListeners();
   }
 }

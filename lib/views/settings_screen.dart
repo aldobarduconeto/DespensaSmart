@@ -940,53 +940,70 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           const SizedBox(height: 18),
                           _buildAccentColorSection(theme),
                           const SizedBox(height: 18),
-                          const Text(
-                            'Intensidade da refração Liquid Glass',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 10),
-                          SegmentedButton<String>(
-                            expandedInsets: EdgeInsets.zero,
-                            segments: const [
-                              ButtonSegment(
-                                value: 'soft',
-                                icon: Icon(Icons.blur_linear_rounded),
-                                label: Text('Suave'),
-                              ),
-                              ButtonSegment(
-                                value: 'normal',
-                                icon: Icon(Icons.blur_on_rounded),
-                                label: Text('Padrão'),
-                              ),
-                              ButtonSegment(
-                                value: 'high',
-                                icon: Icon(Icons.lens_blur_rounded),
-                                label: Text('Intenso'),
-                              ),
-                            ],
-                            selected: {blurMode},
-                            onSelectionChanged: (sel) {
-                              final sigma = switch (sel.first) {
-                                'soft' => 10.0,
-                                'high' => 28.0,
-                                _ => 18.0,
-                              };
-                              _appSettings.setGlassBlurSigma(sigma);
-                            },
-                          ),
-                          const SizedBox(height: 8),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: const Text(
-                              'Orbes luminosos de fundo',
-                              style: TextStyle(fontWeight: FontWeight.w600),
+                              'Efeito translúcido Liquid Glass',
+                              style: TextStyle(fontWeight: FontWeight.w700),
                             ),
-                            subtitle: const Text(
-                              'Exibe luzes ambientes suaves atrás das superfícies translúcidas.',
+                            subtitle: Text(
+                              _appSettings.liquidGlassEnabled
+                                  ? 'Superfícies de vidro fosco com desfoque e reflexos de luz.'
+                                  : 'Desativado: modo clássico sólido com maior contraste e desempenho.',
                             ),
-                            value: _appSettings.ambientOrbsEnabled,
-                            onChanged: _appSettings.setAmbientOrbsEnabled,
+                            value: _appSettings.liquidGlassEnabled,
+                            onChanged: _appSettings.setLiquidGlassEnabled,
                           ),
+                          if (_appSettings.liquidGlassEnabled) ...[
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Intensidade da refração Liquid Glass',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 10),
+                            SegmentedButton<String>(
+                              expandedInsets: EdgeInsets.zero,
+                              segments: const [
+                                ButtonSegment(
+                                  value: 'soft',
+                                  icon: Icon(Icons.blur_linear_rounded),
+                                  label: Text('Suave'),
+                                ),
+                                ButtonSegment(
+                                  value: 'normal',
+                                  icon: Icon(Icons.blur_on_rounded),
+                                  label: Text('Padrão'),
+                                ),
+                                ButtonSegment(
+                                  value: 'high',
+                                  icon: Icon(Icons.lens_blur_rounded),
+                                  label: Text('Intenso'),
+                                ),
+                              ],
+                              selected: {blurMode},
+                              onSelectionChanged: (sel) {
+                                final sigma = switch (sel.first) {
+                                  'soft' => 10.0,
+                                  'high' => 28.0,
+                                  _ => 18.0,
+                                };
+                                _appSettings.setGlassBlurSigma(sigma);
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text(
+                                'Orbes luminosos de fundo',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              subtitle: const Text(
+                                'Exibe luzes ambientes suaves atrás das superfícies translúcidas.',
+                              ),
+                              value: _appSettings.ambientOrbsEnabled,
+                              onChanged: _appSettings.setAmbientOrbsEnabled,
+                            ),
+                          ],
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: const Text(
