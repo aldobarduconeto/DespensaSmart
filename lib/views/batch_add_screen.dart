@@ -341,7 +341,8 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                           Expanded(
                             flex: 4,
                             child: DropdownButtonFormField<String>(
-                              value: _currentUnit,
+                              key: ValueKey('unit_$_currentUnit'),
+                              initialValue: _currentUnit,
                               isDense: true,
                               decoration: const InputDecoration(
                                 labelText: 'Unidade',
@@ -359,7 +360,8 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                           Expanded(
                             flex: 5,
                             child: DropdownButtonFormField<String>(
-                              value: _currentCategory,
+                              key: ValueKey('cat_$_currentCategory'),
+                              initialValue: _currentCategory,
                               isDense: true,
                               decoration: const InputDecoration(
                                 labelText: 'Categoria',

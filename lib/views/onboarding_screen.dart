@@ -155,59 +155,75 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final scheme = Theme.of(context).colorScheme;
     final isLast = _currentPage == _totalPages - 1;
 
-    return Scaffold(
-      body: LiquidGlassBackground(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-                    child: Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.asset(
-                            'assets/app_icon.png',
-                            width: 36,
-                            height: 36,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Text(
-                            'Despensa Smart',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 18,
-                            ),
-                          ),
-                        ),
-                        if (!isLast)
-                          TextButton(
-                            onPressed: () => _pageController.animateToPage(
-                              _totalPages - 1,
-                              duration: const Duration(milliseconds: 420),
-                              curve: Curves.easeOutCubic,
-                            ),
-                            child: const Text('Ir para permissões'),
-                          )
-                        else if (widget.isRevisit)
-                          IconButton(
-                            tooltip: 'Fechar',
-                            onPressed: _complete,
-                            icon: const Icon(Icons.close),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: PageView(
-                      controller: _pageController,
-                      onPageChanged: (index) =>
-                          setState(() => _currentPage = index),
+    return PopScope(
+      canPop: widget.isRevisit,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.isRevisit) {
+          _complete();
+        }
+      },
+      child: Scaffold(
+        appBar: LiquidGlassAppBar(
+          leading: widget.isRevisit
+              ? IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  tooltip: 'Voltar',
+                  onPressed: _complete,
+                )
+              : null,
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.asset(
+                  'assets/app_icon.png',
+                  width: 28,
+                  height: 28,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                'Despensa Smart',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            if (!isLast)
+              TextButton(
+                onPressed: () => _pageController.animateToPage(
+                  _totalPages - 1,
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutCubic,
+                ),
+                child: const Text('Ir para permissões'),
+              ),
+            if (widget.isRevisit)
+              IconButton(
+                tooltip: 'Fechar apresentação',
+                onPressed: _complete,
+                icon: const Icon(Icons.close),
+              ),
+            const SizedBox(width: 4),
+          ],
+        ),
+        body: LiquidGlassBackground(
+          child: SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: PageView(
+                        controller: _pageController,
+                        onPageChanged: (index) =>
+                            setState(() => _currentPage = index),
                       children: [
                         _buildFeaturePage(
                           badge: 'CONTROLE INTELIGENTE',
@@ -333,6 +349,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 ),
                                 child: const Text('Voltar'),
                               ),
+                            )
+                          else if (widget.isRevisit)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: TextButton(
+                                onPressed: _complete,
+                                child: const Text('Voltar'),
+                              ),
                             ),
                           FilledButton.icon(
                             onPressed: _requestingPermissions ? null : _nextPage,
@@ -343,7 +367,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               size: 18,
                             ),
                             label: Text(
-                              isLast ? 'Começar agora' : 'Próximo',
+                              isLast
+                                  ? (widget.isRevisit
+                                      ? 'Concluir'
+                                      : 'Começar agora')
+                                  : 'Próximo',
                             ),
                           ),
                         ],
@@ -356,7 +384,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildFeaturePage({

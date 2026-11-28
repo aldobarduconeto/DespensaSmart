@@ -93,22 +93,20 @@ class ExpiryNotificationService extends ChangeNotifier
   Future<bool> _requestPermission() async {
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
-        return await _plugin
-                .resolvePlatformSpecificImplementation<
-                    AndroidFlutterLocalNotificationsPlugin>()!
-                .requestNotificationsPermission() ??
-            false;
+        final android = _plugin.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        return await android?.requestNotificationsPermission() ?? false;
       case TargetPlatform.iOS:
-        return await _plugin
-                .resolvePlatformSpecificImplementation<
-                    IOSFlutterLocalNotificationsPlugin>()!
-                .requestPermissions(alert: true, badge: true, sound: true) ??
+        final ios = _plugin.resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>();
+        return await ios?.requestPermissions(
+                alert: true, badge: true, sound: true) ??
             false;
       case TargetPlatform.macOS:
-        return await _plugin
-                .resolvePlatformSpecificImplementation<
-                    MacOSFlutterLocalNotificationsPlugin>()!
-                .requestPermissions(alert: true, badge: true, sound: true) ??
+        final macos = _plugin.resolvePlatformSpecificImplementation<
+            MacOSFlutterLocalNotificationsPlugin>();
+        return await macos?.requestPermissions(
+                alert: true, badge: true, sound: true) ??
             false;
       default:
         return true;

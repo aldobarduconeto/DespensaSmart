@@ -136,7 +136,11 @@ Future<void> runPantryBackgroundCheck(
       await plugin.cancel(id: stockNoticeId + 100);
       await prefs.remove(_stockSentKey);
     } else {
-      final saved = jsonDecode(prefs.getString(_stockSentKey) ?? '{}') as Map;
+      Map<dynamic, dynamic> saved = const {};
+      try {
+        final raw = prefs.getString(_stockSentKey);
+        if (raw != null) saved = jsonDecode(raw) as Map;
+      } catch (_) {}
       final last = DateTime.tryParse(saved['date'] as String? ?? '');
       if (saved['signature'] != plan.stockSignature ||
           last == null ||
@@ -161,11 +165,13 @@ Future<void> runPantryBackgroundCheck(
   }
   final inboxRaw = prefs.getString(pantryRecipeInboxKey);
   if (inboxRaw != null) {
-    final inbox = jsonDecode(inboxRaw) as Map;
-    if (inbox['inventory'] != plan.inventorySignature) {
-      await plugin.cancel(id: recipeNoticeId);
-      await plugin.cancel(id: recipeNoticeId + 100);
-    }
+    try {
+      final inbox = jsonDecode(inboxRaw) as Map;
+      if (inbox['inventory'] != plan.inventorySignature) {
+        await plugin.cancel(id: recipeNoticeId);
+        await plugin.cancel(id: recipeNoticeId + 100);
+      }
+    } catch (_) {}
   }
   final lastAttempt =
       DateTime.tryParse(prefs.getString(_recipeAttemptKey) ?? '');

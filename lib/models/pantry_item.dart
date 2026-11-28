@@ -91,6 +91,9 @@ class PantryItem {
   bool isExpired() {
     if (expiryDate == null) return false;
     final now = DateTime.now();
-    return expiryDate!.isBefore(DateTime(now.year, now.month, now.day));
+    final today = DateTime(now.year, now.month, now.day);
+    final expiryDay =
+        DateTime(expiryDate!.year, expiryDate!.month, expiryDate!.day);
+    return expiryDay.isBefore(today);
   }
 }

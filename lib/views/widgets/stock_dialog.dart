@@ -175,7 +175,7 @@ class _StockDialogState extends State<_StockDialog> {
               if (!widget.buying && _isWaste) ...[
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
-                  value: _wasteReason,
+                  initialValue: _wasteReason,
                   decoration: const InputDecoration(
                     labelText: 'Motivo do descarte',
                     prefixIcon: Icon(Icons.help_outline_rounded),

@@ -46,10 +46,15 @@ enum PantrySortOption { name, expiry, quantity }
 class HomeScreen extends StatefulWidget {
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final Color? accentColor;
+  final ValueChanged<Color>? onAccentColorChanged;
+
   const HomeScreen({
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    this.accentColor,
+    this.onAccentColorChanged,
   });
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -946,6 +951,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             builder: (_) => SettingsScreen(
                               themeMode: widget.themeMode,
                               onThemeModeChanged: widget.onThemeModeChanged,
+                              accentColor: widget.accentColor,
+                              onAccentColorChanged: widget.onAccentColorChanged,
                             ),
                           ),
                         );

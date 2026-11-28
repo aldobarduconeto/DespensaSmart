@@ -13,32 +13,68 @@ class LiquidGlassBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseGradient = isDark
-        ? const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0A1410),
-              Color(0xFF0E1D17),
-              Color(0xFF13261E),
-              Color(0xFF0B1612),
-            ],
-          )
-        : const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFEAF4EE),
-              Color(0xFFF5F7F2),
-              Color(0xFFE5F0EA),
-              Color(0xFFF7F4EB),
-            ],
-          );
+    final scheme = Theme.of(context).colorScheme;
+    final isDefault = scheme.primary.toARGB32() == const Color(0xFF14634A).toARGB32() ||
+        scheme.primary.toARGB32() == const Color(0xFF8BE2BF).toARGB32();
+
+    final baseGradient = isDefault
+        ? (isDark
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF0A1410),
+                  Color(0xFF0E1D17),
+                  Color(0xFF13261E),
+                  Color(0xFF0B1612),
+                ],
+              )
+            : const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFEAF4EE),
+                  Color(0xFFF5F7F2),
+                  Color(0xFFE5F0EA),
+                  Color(0xFFF7F4EB),
+                ],
+              ))
+        : (isDark
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.lerp(const Color(0xFF080B0D), scheme.primary, 0.06)!,
+                  Color.lerp(const Color(0xFF0C1013), scheme.primary, 0.09)!,
+                  Color.lerp(const Color(0xFF0E1316), scheme.secondary, 0.07)!,
+                  Color.lerp(const Color(0xFF080B0D), scheme.primary, 0.04)!,
+                ],
+              )
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.lerp(const Color(0xFFF6F8F7), scheme.primaryContainer, 0.14)!,
+                  Color.lerp(Colors.white, scheme.surface, 0.5)!,
+                  Color.lerp(const Color(0xFFF3F7F5), scheme.primaryContainer, 0.09)!,
+                  Color.lerp(Colors.white, scheme.secondaryContainer, 0.07)!,
+                ],
+              ));
 
     return ListenableBuilder(
       listenable: AppSettingsService.instance,
       builder: (context, _) {
         final showOrbs = AppSettingsService.instance.ambientOrbsEnabled;
+        final orbPrimary = isDark
+            ? (isDefault ? const Color(0xFF1E7E5C).withValues(alpha: 0.30) : scheme.primary.withValues(alpha: 0.30))
+            : (isDefault ? const Color(0xFF43B58B).withValues(alpha: 0.24) : scheme.primary.withValues(alpha: 0.24));
+        final orbSecondary = isDark
+            ? (isDefault ? const Color(0xFFD9A33E).withValues(alpha: 0.16) : scheme.secondary.withValues(alpha: 0.16))
+            : (isDefault ? const Color(0xFFF3C86A).withValues(alpha: 0.26) : scheme.secondary.withValues(alpha: 0.26));
+        final orbTertiary = isDark
+            ? (isDefault ? const Color(0xFF288B7B).withValues(alpha: 0.20) : scheme.tertiary.withValues(alpha: 0.20))
+            : (isDefault ? const Color(0xFF5DC4AE).withValues(alpha: 0.20) : scheme.tertiary.withValues(alpha: 0.20));
+
         return DecoratedBox(
           decoration: BoxDecoration(gradient: baseGradient),
           child: Stack(
@@ -50,9 +86,7 @@ class LiquidGlassBackground extends StatelessWidget {
                   left: -70,
                   child: _AmbientOrb(
                     size: 320,
-                    color: isDark
-                        ? const Color(0xFF1E7E5C).withValues(alpha: 0.30)
-                        : const Color(0xFF43B58B).withValues(alpha: 0.24),
+                    color: orbPrimary,
                   ),
                 ),
                 Positioned(
@@ -60,9 +94,7 @@ class LiquidGlassBackground extends StatelessWidget {
                   right: -90,
                   child: _AmbientOrb(
                     size: 290,
-                    color: isDark
-                        ? const Color(0xFFD9A33E).withValues(alpha: 0.16)
-                        : const Color(0xFFF3C86A).withValues(alpha: 0.26),
+                    color: orbSecondary,
                   ),
                 ),
                 Positioned(
@@ -70,9 +102,7 @@ class LiquidGlassBackground extends StatelessWidget {
                   left: -40,
                   child: _AmbientOrb(
                     size: 300,
-                    color: isDark
-                        ? const Color(0xFF288B7B).withValues(alpha: 0.20)
-                        : const Color(0xFF5DC4AE).withValues(alpha: 0.20),
+                    color: orbTertiary,
                   ),
                 ),
               ],
@@ -141,7 +171,9 @@ class LiquidGlassCard extends StatelessWidget {
       builder: (context, _) {
         final effectiveBlur =
             blur ?? AppSettingsService.instance.glassBlurSigma;
-        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final theme = Theme.of(context);
+        final isDark = theme.brightness == Brightness.dark;
+        final scheme = theme.colorScheme;
         final radius = BorderRadius.circular(borderRadius);
         final baseTint =
             tint ?? (isDark ? const Color(0xFF1D3128) : Colors.white);
@@ -179,7 +211,7 @@ class LiquidGlassCard extends StatelessWidget {
                   BoxShadow(
                     color: isDark
                         ? Colors.black.withValues(alpha: 0.28)
-                        : const Color(0xFF175B45).withValues(alpha: 0.07),
+                        : scheme.primary.withValues(alpha: 0.07),
                     blurRadius: prominent ? 28 : 20,
                     offset: const Offset(0, 10),
                   ),
@@ -431,7 +463,7 @@ class _NavPillItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = selected
-        ? (isDark ? const Color(0xFF94D6B8) : const Color(0xFF175B45))
+        ? scheme.primary
         : scheme.onSurfaceVariant;
 
     return GestureDetector(

@@ -1,9 +1,80 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class AccentColorOption {
+  final String id;
+  final String name;
+  final Color color;
+
+  const AccentColorOption({
+    required this.id,
+    required this.name,
+    required this.color,
+  });
+}
+
 class ThemeService {
   static const _themeKey = 'appearance_theme_mode';
+  static const _accentColorKey = 'appearance_accent_color_v1';
   static const onboardingCompletedKey = 'onboarding_completed_v1';
+
+  static const Color defaultAccentColor = Color(0xFF14634A);
+
+  static const List<AccentColorOption> accentColorOptions = [
+    AccentColorOption(
+      id: 'emerald',
+      name: 'Esmeralda',
+      color: Color(0xFF14634A),
+    ),
+    AccentColorOption(
+      id: 'teal',
+      name: 'Menta',
+      color: Color(0xFF0D9488),
+    ),
+    AccentColorOption(
+      id: 'ocean',
+      name: 'Oceano',
+      color: Color(0xFF1565C0),
+    ),
+    AccentColorOption(
+      id: 'sky',
+      name: 'Céu Azul',
+      color: Color(0xFF0284C7),
+    ),
+    AccentColorOption(
+      id: 'indigo',
+      name: 'Índigo',
+      color: Color(0xFF4F46E5),
+    ),
+    AccentColorOption(
+      id: 'purple',
+      name: 'Ametista',
+      color: Color(0xFF7C3AED),
+    ),
+    AccentColorOption(
+      id: 'rose',
+      name: 'Framboesa',
+      color: Color(0xFFE11D48),
+    ),
+    AccentColorOption(
+      id: 'terracotta',
+      name: 'Terracota',
+      color: Color(0xFFC25E1A),
+    ),
+    AccentColorOption(
+      id: 'amber',
+      name: 'Âmbar',
+      color: Color(0xFFD97706),
+    ),
+    AccentColorOption(
+      id: 'slate',
+      name: 'Ardósia',
+      color: Color(0xFF475569),
+    ),
+  ];
+
+  static final ValueNotifier<Color> accentColorNotifier =
+      ValueNotifier<Color>(defaultAccentColor);
 
   static Future<ThemeMode> loadThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
@@ -26,6 +97,20 @@ class ThemeService {
         });
   }
 
+  static Future<Color> loadAccentColor() async {
+    final prefs = await SharedPreferences.getInstance();
+    final value = prefs.getInt(_accentColorKey);
+    final color = value != null ? Color(value) : defaultAccentColor;
+    accentColorNotifier.value = color;
+    return color;
+  }
+
+  static Future<void> setAccentColor(Color color) async {
+    accentColorNotifier.value = color;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_accentColorKey, color.toARGB32());
+  }
+
   static Future<bool> isOnboardingCompleted() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(onboardingCompletedKey) ?? false;
@@ -36,21 +121,33 @@ class ThemeService {
     await prefs.setBool(onboardingCompletedKey, true);
   }
 
-  static ThemeData theme(Brightness brightness) {
+  static ThemeData theme(Brightness brightness, {Color? accentColor}) {
+    final activeColor = accentColor ?? accentColorNotifier.value;
     final light = brightness == Brightness.light;
-    final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF175B45),
-      brightness: brightness,
-      primary: light ? const Color(0xFF14634A) : const Color(0xFF8BE2BF),
-      secondary: light ? const Color(0xFF8A641E) : const Color(0xFFF3C86A),
-      tertiary: light ? const Color(0xFFB85C19) : const Color(0xFFFFB784),
-    );
+    final isDefault = activeColor.toARGB32() == defaultAccentColor.toARGB32();
+
+    final ColorScheme scheme = isDefault
+        ? ColorScheme.fromSeed(
+            seedColor: const Color(0xFF175B45),
+            brightness: brightness,
+            primary: light ? const Color(0xFF14634A) : const Color(0xFF8BE2BF),
+            secondary: light ? const Color(0xFF8A641E) : const Color(0xFFF3C86A),
+            tertiary: light ? const Color(0xFFB85C19) : const Color(0xFFFFB784),
+          )
+        : ColorScheme.fromSeed(
+            seedColor: activeColor,
+            brightness: brightness,
+          );
+
     final border = BorderRadius.circular(20);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor:
-          light ? const Color(0xFFEEF5F0) : const Color(0xFF0B1612),
+      scaffoldBackgroundColor: isDefault
+          ? (light ? const Color(0xFFEEF5F0) : const Color(0xFF0B1612))
+          : (light
+              ? Color.lerp(const Color(0xFFF8FAF9), scheme.primaryContainer, 0.08)!
+              : Color.lerp(const Color(0xFF0C1014), scheme.primary, 0.04)!),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -63,7 +160,9 @@ class ThemeService {
         elevation: 0,
         color: light
             ? Colors.white.withValues(alpha: 0.72)
-            : const Color(0xFF182A22).withValues(alpha: 0.68),
+            : (isDefault
+                ? const Color(0xFF182A22).withValues(alpha: 0.68)
+                : scheme.surfaceContainer.withValues(alpha: 0.68)),
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -79,7 +178,9 @@ class ThemeService {
       dialogTheme: DialogThemeData(
         backgroundColor: light
             ? Colors.white.withValues(alpha: 0.92)
-            : const Color(0xFF16271F).withValues(alpha: 0.94),
+            : (isDefault
+                ? const Color(0xFF16271F).withValues(alpha: 0.94)
+                : scheme.surfaceContainerHigh.withValues(alpha: 0.94)),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(28),
@@ -93,7 +194,9 @@ class ThemeService {
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: light
             ? Colors.white.withValues(alpha: 0.94)
-            : const Color(0xFF13221B).withValues(alpha: 0.95),
+            : (isDefault
+                ? const Color(0xFF13221B).withValues(alpha: 0.95)
+                : scheme.surfaceContainerHigh.withValues(alpha: 0.95)),
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
@@ -123,7 +226,9 @@ class ThemeService {
         filled: true,
         fillColor: light
             ? Colors.white.withValues(alpha: 0.72)
-            : const Color(0xFF1A2C24).withValues(alpha: 0.65),
+            : (isDefault
+                ? const Color(0xFF1A2C24).withValues(alpha: 0.65)
+                : scheme.surfaceContainerHighest.withValues(alpha: 0.65)),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       ),
@@ -169,7 +274,9 @@ class ThemeService {
       chipTheme: ChipThemeData(
         backgroundColor: light
             ? Colors.white.withValues(alpha: 0.65)
-            : const Color(0xFF1A2C24).withValues(alpha: 0.65),
+            : (isDefault
+                ? const Color(0xFF1A2C24).withValues(alpha: 0.65)
+                : scheme.surfaceContainerHighest.withValues(alpha: 0.65)),
         selectedColor: scheme.primaryContainer,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         side: BorderSide(

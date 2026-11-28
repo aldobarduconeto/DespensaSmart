@@ -16,14 +16,20 @@ import 'local_ai_settings_screen.dart';
 import 'family_consumption_screen.dart';
 import 'savings_analysis_screen.dart';
 import 'widgets/pantry_notification_settings.dart';
+import '../services/theme_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final Color? accentColor;
+  final ValueChanged<Color>? onAccentColorChanged;
+
   const SettingsScreen({
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    this.accentColor,
+    this.onAccentColorChanged,
   });
 
   @override
@@ -38,6 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _lanSync = LanSync.instance;
 
   late ThemeMode _selectedMode;
+  late Color _selectedAccentColor;
   StreamSubscription<void>? _dbSub;
   List<PantryItem> _items = [];
   int _eventsCount = 0;
@@ -47,6 +54,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _selectedMode = widget.themeMode;
+    _selectedAccentColor =
+        widget.accentColor ?? ThemeService.accentColorNotifier.value;
     _dbSub = _db.changes.listen((_) => _loadStats());
     _loadStats();
   }
@@ -79,6 +88,413 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _changeTheme(ThemeMode mode) {
     setState(() => _selectedMode = mode);
     widget.onThemeModeChanged(mode);
+  }
+
+  void _changeAccentColor(Color color) {
+    setState(() => _selectedAccentColor = color);
+    widget.onAccentColorChanged?.call(color);
+    ThemeService.setAccentColor(color);
+  }
+
+  String _getAccentColorName(Color color) {
+    for (final option in ThemeService.accentColorOptions) {
+      if (option.color.toARGB32() == color.toARGB32()) {
+        return option.name;
+      }
+    }
+    final hex = color
+        .toARGB32()
+        .toRadixString(16)
+        .padLeft(8, '0')
+        .toUpperCase()
+        .substring(2);
+    return 'Personalizada (#$hex)';
+  }
+
+  Future<void> _openCustomColorPicker() async {
+    final hexController = TextEditingController(
+      text: _selectedAccentColor
+          .toARGB32()
+          .toRadixString(16)
+          .padLeft(8, '0')
+          .substring(2)
+          .toUpperCase(),
+    );
+    Color currentColor = _selectedAccentColor;
+
+    const extraShades = [
+      Color(0xFFE91E63), // Pink
+      Color(0xFF9C27B0), // Purple
+      Color(0xFF673AB7), // Deep Violet
+      Color(0xFF3F51B5), // Indigo
+      Color(0xFF2196F3), // Blue
+      Color(0xFF03A9F4), // Light Blue
+      Color(0xFF00BCD4), // Cyan
+      Color(0xFF009688), // Teal
+      Color(0xFF4CAF50), // Green
+      Color(0xFF8BC34A), // Light Green
+      Color(0xFFCDDC39), // Lime
+      Color(0xFFFFEB3B), // Yellow
+      Color(0xFFFFC107), // Amber
+      Color(0xFFFF9800), // Orange
+      Color(0xFFFF5722), // Deep Orange
+      Color(0xFF795548), // Brown
+      Color(0xFF607D8B), // Blue Grey
+      Color(0xFF263238), // Dark Slate
+    ];
+
+    Color? parseHex(String text) {
+      var cleaned = text.replaceAll('#', '').trim();
+      if (cleaned.length == 6) {
+        final val = int.tryParse('FF$cleaned', radix: 16);
+        if (val != null) return Color(val);
+      } else if (cleaned.length == 8) {
+        final val = int.tryParse(cleaned, radix: 16);
+        if (val != null) return Color(val);
+      }
+      return null;
+    }
+
+    final confirmed = await showDialog<Color>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          final contrastColor =
+              ThemeData.estimateBrightnessForColor(currentColor) ==
+                      Brightness.dark
+                  ? Colors.white
+                  : Colors.black87;
+
+          return AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.palette_outlined),
+                SizedBox(width: 10),
+                Text('Cor personalizada'),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Selecione uma tonalidade ou digite o código HEX:',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: currentColor.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                          color: currentColor.withValues(alpha: 0.5),
+                          width: 1.5),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: currentColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: currentColor.withValues(alpha: 0.4),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '#${currentColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 15),
+                              ),
+                              Text(
+                                'Prévia da cor de destaque',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(ctx)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Tons sugeridos:',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: extraShades.map((shade) {
+                      final selected =
+                          shade.toARGB32() == currentColor.toARGB32();
+                      return InkWell(
+                        onTap: () {
+                          setDialogState(() {
+                            currentColor = shade;
+                            hexController.text = shade
+                                .toARGB32()
+                                .toRadixString(16)
+                                .padLeft(8, '0')
+                                .substring(2)
+                                .toUpperCase();
+                          });
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: shade,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: selected
+                                  ? (isDark ? Colors.white : Colors.black87)
+                                  : Colors.transparent,
+                              width: 2,
+                            ),
+                          ),
+                          child: selected
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  size: 16,
+                                  color: ThemeData.estimateBrightnessForColor(
+                                              shade) ==
+                                          Brightness.dark
+                                      ? Colors.white
+                                      : Colors.black87,
+                                )
+                              : null,
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: hexController,
+                    maxLength: 8,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      labelText: 'Código HEX da cor',
+                      hintText: 'Ex: 14634A ou 2196F3',
+                      prefixText: '# ',
+                      prefixIcon: Icon(Icons.colorize_rounded),
+                      counterText: '',
+                    ),
+                    onChanged: (val) {
+                      final parsed = parseHex(val);
+                      if (parsed != null) {
+                        setDialogState(() => currentColor = parsed);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: currentColor,
+                  foregroundColor: contrastColor,
+                ),
+                onPressed: () => Navigator.pop(ctx, currentColor),
+                child: const Text('Aplicar cor'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    hexController.dispose();
+    if (confirmed != null && confirmed != _selectedAccentColor) {
+      _changeAccentColor(confirmed);
+    }
+  }
+
+  Widget _buildAccentColorSection(ThemeData theme) {
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final isPresetSelected = ThemeService.accentColorOptions.any(
+      (opt) => opt.color.toARGB32() == _selectedAccentColor.toARGB32(),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Cor de destaque',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Tonalidade dos botões, ícones, orbes e realces visuais.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (_selectedAccentColor.toARGB32() !=
+                ThemeService.defaultAccentColor.toARGB32())
+              TextButton.icon(
+                onPressed: () =>
+                    _changeAccentColor(ThemeService.defaultAccentColor),
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: const Text('Restaurar padrão',
+                    style: TextStyle(fontSize: 12)),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ...ThemeService.accentColorOptions.map((option) {
+              final isSelected =
+                  option.color.toARGB32() == _selectedAccentColor.toARGB32();
+              final contrast =
+                  ThemeData.estimateBrightnessForColor(option.color) ==
+                          Brightness.dark
+                      ? Colors.white
+                      : Colors.black87;
+
+              return Tooltip(
+                message: option.name,
+                child: InkWell(
+                  onTap: () => _changeAccentColor(option.color),
+                  borderRadius: BorderRadius.circular(14),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: option.color,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isSelected
+                            ? (isDark ? Colors.white : Colors.black87)
+                            : (isDark
+                                ? Colors.white.withValues(alpha: 0.15)
+                                : Colors.black.withValues(alpha: 0.1)),
+                        width: isSelected ? 2.5 : 1,
+                      ),
+                      boxShadow: [
+                        if (isSelected)
+                          BoxShadow(
+                            color: option.color.withValues(alpha: 0.45),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                      ],
+                    ),
+                    child: isSelected
+                        ? Icon(Icons.check_rounded, color: contrast, size: 20)
+                        : null,
+                  ),
+                ),
+              );
+            }),
+            Tooltip(
+              message: isPresetSelected
+                  ? 'Escolher cor personalizada'
+                  : 'Cor personalizada ativa',
+              child: InkWell(
+                onTap: _openCustomColorPicker,
+                borderRadius: BorderRadius.circular(14),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: !isPresetSelected
+                        ? _selectedAccentColor
+                        : scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: !isPresetSelected
+                          ? (isDark ? Colors.white : Colors.black87)
+                          : scheme.outlineVariant,
+                      width: !isPresetSelected ? 2.5 : 1.2,
+                    ),
+                    boxShadow: [
+                      if (!isPresetSelected)
+                        BoxShadow(
+                          color: _selectedAccentColor.withValues(alpha: 0.45),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                    ],
+                  ),
+                  child: Icon(
+                    !isPresetSelected
+                        ? Icons.check_rounded
+                        : Icons.palette_outlined,
+                    size: 20,
+                    color: !isPresetSelected
+                        ? (ThemeData.estimateBrightnessForColor(
+                                    _selectedAccentColor) ==
+                                Brightness.dark
+                            ? Colors.white
+                            : Colors.black87)
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            LiquidGlassPill(
+              icon: Icons.palette_rounded,
+              label: 'Cor ativa: ${_getAccentColorName(_selectedAccentColor)}',
+              color: _selectedAccentColor,
+            ),
+          ],
+        ),
+      ],
+    );
   }
 
   void _openOnboarding() {
@@ -327,6 +743,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _resetDefaultSettings() async {
     await _appSettings.resetToDefaults();
     await _bgService.clearCustomThresholds();
+    _changeAccentColor(ThemeService.defaultAccentColor);
     _changeTheme(ThemeMode.system);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -520,6 +937,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onSelectionChanged: (selection) =>
                                 _changeTheme(selection.first),
                           ),
+                          const SizedBox(height: 18),
+                          _buildAccentColorSection(theme),
                           const SizedBox(height: 18),
                           const Text(
                             'Intensidade da refração Liquid Glass',

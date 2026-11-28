@@ -37,18 +37,30 @@ Future<void> main() async {
   }
 
   final themeModeFuture = ThemeService.loadThemeMode();
+  final accentColorFuture = ThemeService.loadAccentColor();
   final onboardingDoneFuture = ThemeService.isOnboardingCompleted();
   await AppSettingsService.instance.load();
   final themeMode = await themeModeFuture;
+  final accentColor = await accentColorFuture;
   final onboardingDone = await onboardingDoneFuture;
-  runApp(App(initialThemeMode: themeMode, initialShowOnboarding: !onboardingDone));
+  runApp(App(
+    initialThemeMode: themeMode,
+    initialAccentColor: accentColor,
+    initialShowOnboarding: !onboardingDone,
+  ));
   unawaited(LanSync.instance.initialize());
 }
 
 class App extends StatefulWidget {
   final ThemeMode initialThemeMode;
+  final Color initialAccentColor;
   final bool initialShowOnboarding;
-  const App({super.key, this.initialThemeMode = ThemeMode.system, this.initialShowOnboarding = false});
+  const App({
+    super.key,
+    this.initialThemeMode = ThemeMode.system,
+    this.initialAccentColor = ThemeService.defaultAccentColor,
+    this.initialShowOnboarding = false,
+  });
 
   @override
   State<App> createState() => _AppState();
@@ -57,13 +69,25 @@ class App extends StatefulWidget {
 class _AppState extends State<App> {
   final _navigator = GlobalKey<NavigatorState>();
   late bool _showOnboarding = widget.initialShowOnboarding;
+  late ThemeMode _themeMode = widget.initialThemeMode;
+  late Color _accentColor = widget.initialAccentColor;
 
   @override
   void initState() {
     super.initState();
+    ThemeService.accentColorNotifier.value = widget.initialAccentColor;
+    ThemeService.accentColorNotifier.addListener(_onAccentColorChanged);
     PantryBackgroundService.instance.navigation.addListener(_openNotification);
     WidgetsBinding.instance
         .addPostFrameCallback((_) => unawaited(_startNotifications()));
+  }
+
+  void _onAccentColorChanged() {
+    if (mounted && _accentColor != ThemeService.accentColorNotifier.value) {
+      setState(() {
+        _accentColor = ThemeService.accentColorNotifier.value;
+      });
+    }
   }
 
   Future<void> _startNotifications() async {
@@ -90,18 +114,20 @@ class _AppState extends State<App> {
 
   @override
   void dispose() {
+    ThemeService.accentColorNotifier.removeListener(_onAccentColorChanged);
     PantryBackgroundService.instance.navigation
         .removeListener(_openNotification);
     super.dispose();
   }
 
-  final _lightTheme = ThemeService.theme(Brightness.light);
-  final _darkTheme = ThemeService.theme(Brightness.dark);
-  late ThemeMode _themeMode = widget.initialThemeMode;
-
   Future<void> _setThemeMode(ThemeMode mode) async {
     setState(() => _themeMode = mode);
     await ThemeService.setThemeMode(mode);
+  }
+
+  Future<void> _setAccentColor(Color color) async {
+    setState(() => _accentColor = color);
+    await ThemeService.setAccentColor(color);
   }
 
   @override
@@ -111,8 +137,8 @@ class _AppState extends State<App> {
       title: 'Despensa Smart',
       debugShowCheckedModeBanner: false,
       themeMode: _themeMode,
-      theme: _lightTheme,
-      darkTheme: _darkTheme,
+      theme: ThemeService.theme(Brightness.light, accentColor: _accentColor),
+      darkTheme: ThemeService.theme(Brightness.dark, accentColor: _accentColor),
       builder: (context, child) {
         if (isWindowsDesktop) {
           child = VirtualWindowFrameInit()(context, child);
@@ -130,6 +156,8 @@ class _AppState extends State<App> {
                 key: const ValueKey('home'),
                 themeMode: _themeMode,
                 onThemeModeChanged: _setThemeMode,
+                accentColor: _accentColor,
+                onAccentColorChanged: _setAccentColor,
               ),
       ),
     );

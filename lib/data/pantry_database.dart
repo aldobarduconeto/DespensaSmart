@@ -253,7 +253,7 @@ class PantryDatabase {
           entries.add({
             'key': key,
             'amount': line.amount,
-            'expiry': null,
+            'expiry': item.expiryDate?.toIso8601String(),
             'date': date,
             'receipt': receipt,
             'name': item.name,
