@@ -1,7 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../services/app_settings_service.dart';
-import '../../services/platform_utils.dart';
 import 'desktop_window_controls.dart';
 
 /// Ambient background with soft glowing orbs that create depth and color
@@ -338,23 +337,10 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final effectiveLeading = isMacOSDesktop
-        ? Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(width: 76),
-              if (leading != null) leading!,
-            ],
-          )
-        : leading;
+    final effectiveLeading = leading;
 
     final effectiveActions = <Widget>[
       if (actions != null) ...actions!,
-      if (isWindowsOrLinuxDesktop && includeWindowControls)
-        DesktopWindowControls(
-          height: height,
-          brightness: isDark ? Brightness.dark : Brightness.light,
-        ),
     ];
 
     return ListenableBuilder(

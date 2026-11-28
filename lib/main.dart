@@ -12,6 +12,7 @@ import 'services/pantry_background_service.dart';
 import 'services/pantry_notification_plan.dart';
 import 'views/shopping_list_screen.dart';
 import 'views/recipe_inbox_screen.dart';
+import 'views/widgets/desktop_window_controls.dart';
 
 @pragma('vm:entry-point')
 void callbackDispatcher() => pantryCallbackDispatcher();
@@ -140,10 +141,19 @@ class _AppState extends State<App> {
       theme: ThemeService.theme(Brightness.light, accentColor: _accentColor),
       darkTheme: ThemeService.theme(Brightness.dark, accentColor: _accentColor),
       builder: (context, child) {
-        if (isWindowsDesktop) {
-          child = VirtualWindowFrameInit()(context, child);
+        Widget content = child ?? const SizedBox.shrink();
+        if (isDesktopPlatform) {
+          content = Column(
+            children: [
+              const AdaptedTitleBar(),
+              Expanded(child: content),
+            ],
+          );
         }
-        return child ?? const SizedBox.shrink();
+        if (isWindowsDesktop) {
+          content = VirtualWindowFrameInit()(context, content);
+        }
+        return content;
       },
       home: AnimatedSwitcher(
         duration: const Duration(milliseconds: 350),
